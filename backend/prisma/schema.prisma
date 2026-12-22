@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id     String  @id            // "u1", "u2"
+  name   String
+  orders Order[]
+  chats  Chat[]
+  usage Usage[]
+}
+
+model Order {
+  id     String @id             // "A1042"
+  userId String
+  status String
+  eta    String                 // "2026-12-18" for now
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Chat {
+  id        String    @id @default(uuid())
+  userId    String
+  title     String    @default("New chat")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id])
+  messages  Message[]
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id        String   @id        // the UIMessage id from the SDK
+  chatId    String
+  position  Int                 // order inside the chat: 0, 1, 2 ...
+  role      String
+  parts     Json                // the UIMessage parts, stored as they are
+  createdAt DateTime @default(now())
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, position])
+}
+
+model Usage {
+  id       String @id @default(uuid())
+  userId   String
+  day      String                 // "2026-12-22" (UTC)
+  messages Int    @default(0)
+  tokens   Int    @default(0)
+  user     User   @relation(fields: [userId], references: [id])
+
+  @@unique([userId, day])
+}

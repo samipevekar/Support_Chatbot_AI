@@ -1,9 +1,7 @@
-
 import { tool } from 'ai';
 import { z } from 'zod';
-import { orders } from '../../data/orders.js';
+import { prisma } from '../../config/db.js';
 
-// userId is captured from the server; the model can never set it
 export function makeGetOrderStatus(userId: string) {
   return tool({
     description:
@@ -11,10 +9,11 @@ export function makeGetOrderStatus(userId: string) {
     inputSchema: z.object({ orderId: z.string().describe('Order id like A1042') }),
     execute: async ({ orderId }) => {
       try {
-        const id = orderId.toUpperCase();
-        const order = orders[id];
-        if (!order || order.userId !== userId) return { error: 'Order not found' };
-        return { orderId: id, status: order.status, eta: order.eta };
+        const id = orderId.trim().toUpperCase();
+        // the user check is part of the query itself
+        const order = await prisma.order.findFirst({ where: { id, userId } });
+        if (!order) return { error: 'Order not found' };
+        return { orderId: order.id, status: order.status, eta: order.eta };
       } catch (e) {
         console.error('[tool error] getOrderStatus:', e);
         return { error: 'Order service is temporarily unavailable.' };
